@@ -1,0 +1,227 @@
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">Tasks</h1>
+      <p class="text-body-secondary small mb-0">
+        @if (result()) {
+          Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ result()!.totalCount }}
+        }
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-1"></i>New task
+    </button>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <div class="row g-2">
+        <div class="col-12 col-lg-5">
+          <div class="input-group">
+            <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
+            <input
+              type="search"
+              class="form-control"
+              placeholder="Search title or description"
+              (input)="onSearchInput($event)" />
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <select class="form-select" (change)="onCategoryFilter($event)">
+            <option value="">All categories</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-6 col-lg-2">
+          <select class="form-select" (change)="onStatusFilter($event)">
+            <option value="">Any status</option>
+            <option value="false">Active</option>
+            <option value="true">Completed</option>
+          </select>
+        </div>
+        <div class="col-6 col-lg-2">
+          <select class="form-select" (change)="onPageSize($event)">
+            @for (size of pageSizes; track size) {
+              <option [value]="size" [selected]="size === query().pageSize">{{ size }} per page</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger py-2 small">{{ error() }}</div>
+  }
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      @if (loading()) {
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary"></div>
+        </div>
+      } @else if (!result() || result()!.items.length === 0) {
+        <div class="text-center text-body-secondary py-5">
+          <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+          Nothing here yet.
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 3rem"></th>
+                <th>Task</th>
+                <th style="width: 9rem">Category</th>
+                <th style="width: 7rem">Priority</th>
+                <th style="width: 8rem">Due</th>
+                <th style="width: 7rem"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of result()!.items; track task.id) {
+                <tr>
+                  <td>
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      [checked]="task.isCompleted"
+                      (change)="toggleCompleted(task)"
+                      [attr.aria-label]="'Toggle ' + task.title" />
+                  </td>
+                  <td>
+                    <div [class.text-decoration-line-through]="task.isCompleted" [class.text-body-secondary]="task.isCompleted">
+                      {{ task.title }}
+                    </div>
+                    @if (task.description) {
+                      <div class="small text-body-secondary text-truncate" style="max-width: 32rem">{{ task.description }}</div>
+                    }
+                  </td>
+                  <td>
+                    @if (task.categoryName) {
+                      <span class="badge rounded-pill text-bg-light border">{{ task.categoryName }}</span>
+                    } @else {
+                      <span class="text-body-secondary small">—</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill" [class]="'badge rounded-pill ' + priorityBadges[task.priority]">
+                      {{ priorityLabels[task.priority] }}
+                    </span>
+                  </td>
+                  <td class="small">
+                    @if (task.dueDate) {
+                      {{ task.dueDate | date: 'dd MMM yyyy' }}
+                    } @else {
+                      <span class="text-body-secondary">—</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="openEdit(task)" aria-label="Edit">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(task)" aria-label="Delete">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    @if (result() && result()!.totalPages > 1) {
+      <div class="card-footer bg-body d-flex justify-content-center py-2">
+        <nav>
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="!result()!.hasPreviousPage">
+              <button type="button" class="page-link" (click)="goToPage(result()!.page - 1)">Previous</button>
+            </li>
+            @for (page of pages(); track page) {
+              <li class="page-item" [class.active]="page === result()!.page">
+                <button type="button" class="page-link" (click)="goToPage(page)">{{ page }}</button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="!result()!.hasNextPage">
+              <button type="button" class="page-link" (click)="goToPage(result()!.page + 1)">Next</button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    }
+  </div>
+</div>
+
+@if (formOpen()) {
+  <div class="modal fade show d-block" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title h5">{{ editingTask() ? 'Edit task' : 'New task' }}</h2>
+            <button type="button" class="btn-close" (click)="closeForm()" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            @if (formError()) {
+              <div class="alert alert-danger py-2 small">{{ formError() }}</div>
+            }
+
+            <div class="mb-3">
+              <label class="form-label" for="title">Title</label>
+              <input
+                id="title"
+                type="text"
+                class="form-control"
+                formControlName="title"
+                [class.is-invalid]="form.controls.title.touched && form.controls.title.invalid" />
+              <div class="invalid-feedback">Title is required (max 200 characters).</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="description">Description</label>
+              <textarea id="description" rows="3" class="form-control" formControlName="description"></textarea>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12 col-sm-4">
+                <label class="form-label" for="priority">Priority</label>
+                <select id="priority" class="form-select" formControlName="priority">
+                  @for (priority of priorities; track priority) {
+                    <option [value]="priority">{{ priorityLabels[priority] }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label" for="dueDate">Due date</label>
+                <input id="dueDate" type="date" class="form-control" formControlName="dueDate" />
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label" for="categoryId">Category</label>
+                <select id="categoryId" class="form-select" formControlName="categoryId">
+                  <option value="">None</option>
+                  @for (category of categories(); track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) {
+                <span class="spinner-border spinner-border-sm me-2"></span>
+              }
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show"></div>
+}

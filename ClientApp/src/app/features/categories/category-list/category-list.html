@@ -1,0 +1,105 @@
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">Categories</h1>
+      <p class="text-body-secondary small mb-0">Group your tasks.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-1"></i>New category
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger py-2 small">{{ error() }}</div>
+  }
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      @if (loading()) {
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary"></div>
+        </div>
+      } @else if (categories().length === 0) {
+        <div class="text-center text-body-secondary py-5">
+          <i class="bi bi-tags fs-1 d-block mb-2"></i>
+          No categories yet.
+        </div>
+      } @else {
+        <div class="list-group list-group-flush">
+          @for (category of categories(); track category.id) {
+            <div class="list-group-item d-flex align-items-center gap-3 py-3">
+              <span
+                class="rounded-circle border flex-shrink-0"
+                style="width: 1.25rem; height: 1.25rem"
+                [style.background-color]="category.color || '#adb5bd'"></span>
+              <div class="flex-grow-1">
+                <div class="fw-medium">{{ category.name }}</div>
+                @if (category.description) {
+                  <div class="small text-body-secondary">{{ category.description }}</div>
+                }
+                <div class="small text-body-secondary">Created {{ category.createdAt | date: 'dd MMM yyyy' }}</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEdit(category)" aria-label="Edit">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(category)" aria-label="Delete">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+@if (formOpen()) {
+  <div class="modal fade show d-block" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title h5">{{ editingCategory() ? 'Edit category' : 'New category' }}</h2>
+            <button type="button" class="btn-close" (click)="closeForm()" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            @if (formError()) {
+              <div class="alert alert-danger py-2 small">{{ formError() }}</div>
+            }
+
+            <div class="mb-3">
+              <label class="form-label" for="name">Name</label>
+              <input
+                id="name"
+                type="text"
+                class="form-control"
+                formControlName="name"
+                [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+              <div class="invalid-feedback">Name is required (max 100 characters).</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="categoryDescription">Description</label>
+              <textarea id="categoryDescription" rows="2" class="form-control" formControlName="description"></textarea>
+            </div>
+
+            <div>
+              <label class="form-label" for="color">Colour</label>
+              <input id="color" type="color" class="form-control form-control-color" formControlName="color" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) {
+                <span class="spinner-border spinner-border-sm me-2"></span>
+              }
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show"></div>
+}
